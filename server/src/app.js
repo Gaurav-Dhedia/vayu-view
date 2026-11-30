@@ -6,6 +6,9 @@ import { env } from './config/env.js';
 import { ApiResponse } from './utils/ApiResponse.js';
 import { notFoundHandler, errorHandler } from './middleware/error.middleware.js';
 import authRoutes from './routes/auth.routes.js';
+import airportRoutes from './routes/airport.routes.js';
+import infrastructureRoutes from './routes/infrastructure.routes.js';
+import aircraftRoutes from './routes/aircraft.routes.js';
 
 const app = express();
 
@@ -35,6 +38,9 @@ app.get('/api/v1/health', (_req, res) => {
 
 // API v1 Routes
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/airports', airportRoutes);
+app.use('/api/v1/infrastructure', infrastructureRoutes);
+app.use('/api/v1/aircraft', aircraftRoutes);
 
 // 404 & Centralized Error Handling
 app.use(notFoundHandler);
