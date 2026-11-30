@@ -5,10 +5,10 @@ import morgan from 'morgan';
 import { env } from './config/env.js';
 import { ApiResponse } from './utils/ApiResponse.js';
 import { notFoundHandler, errorHandler } from './middleware/error.middleware.js';
+import authRoutes from './routes/auth.routes.js';
 
 const app = express();
 
-// Security & Parsing Middleware
 app.use(helmet());
 app.use(
   cors({
@@ -32,6 +32,9 @@ app.get('/api/v1/health', (_req, res) => {
     environment: env.NODE_ENV,
   });
 });
+
+// API v1 Routes
+app.use('/api/v1/auth', authRoutes);
 
 // 404 & Centralized Error Handling
 app.use(notFoundHandler);
