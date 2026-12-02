@@ -10,6 +10,9 @@ import airportRoutes from './routes/airport.routes.js';
 import infrastructureRoutes from './routes/infrastructure.routes.js';
 import aircraftRoutes from './routes/aircraft.routes.js';
 import flightRoutes from './routes/flight.routes.js';
+import turnaroundRoutes from './routes/turnaround.routes.js';
+import maintenanceRoutes from './routes/maintenance.routes.js';
+import operationsRoutes from './routes/operations.routes.js';
 
 const app = express();
 
@@ -43,6 +46,9 @@ app.use('/api/v1/airports', airportRoutes);
 app.use('/api/v1/infrastructure', infrastructureRoutes);
 app.use('/api/v1/aircraft', aircraftRoutes);
 app.use('/api/v1/aircraft', aircraftRoutes);
+app.use('/api/v1/turnarounds', turnaroundRoutes);
+app.use('/api/v1/maintenance', maintenanceRoutes);
+app.use('/api/v1/operations', operationsRoutes);
 
 // 404 & Centralized Error Handling
 app.use(notFoundHandler);
