@@ -32,8 +32,8 @@ if (env.NODE_ENV !== 'test') {
 
 // System Health & Operational Readiness Endpoint
 app.get('/api/v1/health', (_req, res) => {
-  ApiResponse.send(res, 200, 'VayuOps Aviation Operations API is operational', {
-    system: 'VayuOps',
+  ApiResponse.send(res, 200, 'VayuView Aviation Operations API is operational', {
+    system: 'VayuView',
     version: '1.0.0',
     utcTime: new Date().toISOString(),
     environment: env.NODE_ENV,
@@ -45,7 +45,7 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/airports', airportRoutes);
 app.use('/api/v1/infrastructure', infrastructureRoutes);
 app.use('/api/v1/aircraft', aircraftRoutes);
-app.use('/api/v1/aircraft', aircraftRoutes);
+app.use('/api/v1/flights', flightRoutes);
 app.use('/api/v1/turnarounds', turnaroundRoutes);
 app.use('/api/v1/maintenance', maintenanceRoutes);
 app.use('/api/v1/operations', operationsRoutes);
