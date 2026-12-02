@@ -1,21 +1,21 @@
 import jwt from 'jsonwebtoken';
-import { env } from '../config/env.js';
 import { User } from '../models/User.js';
+import { env } from '../config/env.js';
 import { ApiError } from '../utils/ApiError.js';
 
 export const protect = async (req, _res, next) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new ApiError(401, 'Authentication required. Please provide a valid Bearer token.');
+      throw new ApiError(401, 'Authentication required. Provide a Bearer token.');
     }
 
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, env.JWT_SECRET);
 
-    const user = await User.findById(decoded.id).lean();
+    const user = await User.findById(decoded.id);
     if (!user || !user.isActive) {
-      throw new ApiError(401, 'User account is inactive or no longer exists.');
+      throw new ApiError(401, 'User account not found or deactivated.');
     }
 
     req.user = user;

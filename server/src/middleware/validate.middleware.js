@@ -1,9 +1,14 @@
-export const validate = (schema, source = 'body') => (req, _res, next) => {
-  try {
-    const parsed = schema.parse(req[source]);
-    req[source] = parsed;
-    next();
-  } catch (error) {
-    next(error);
+import { ApiError } from '../utils/ApiError.js';
+
+export const validate = (schema) => (req, _res, next) => {
+  const result = schema.safeParse(req.body);
+  if (!result.success) {
+    const formattedErrors = result.error.issues.map((issue) => ({
+      field: issue.path.join('.'),
+      message: issue.message,
+    }));
+    return next(new ApiError(400, 'Request validation failed', formattedErrors));
   }
+  req.body = result.data;
+  next();
 };

@@ -1,16 +1,21 @@
 import { z } from 'zod';
-import { ROLE_VALUES } from '../constants/roles.js';
+import { ROLES } from '../constants/roles.js';
 
-export const loginSchema = z.object({
-  email: z.string().email('Valid email address is required'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+export const registerSchema = z.object({
+  fullName: z.string().min(2).max(100).trim(),
+  email: z.string().email().toLowerCase().trim(),
+  password: z.string().min(8).max(128),
+  role: z.enum(Object.values(ROLES)).default(ROLES.VIEWER),
+  organizationId: z.string().nullable().optional(),
+  assignedAirportId: z.string().nullable().optional(),
 });
 
-export const createUserSchema = z.object({
-  fullName: z.string().min(2, 'Full name is required').trim(),
-  email: z.string().email('Valid email address is required'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
-  role: z.enum(ROLE_VALUES),
-  organizationId: z.string().nullable().optional(),
-  assignedAirports: z.array(z.string()).optional(),
+export const loginSchema = z.object({
+  email: z.string().email().toLowerCase().trim(),
+  password: z.string().min(1),
+});
+
+export const updateUserRoleSchema = z.object({
+  role: z.enum(Object.values(ROLES)).optional(),
+  isActive: z.boolean().optional(),
 });
