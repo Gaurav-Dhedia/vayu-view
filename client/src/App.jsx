@@ -6,22 +6,23 @@ import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { SchedulerPage } from './pages/SchedulerPage';
 import { FlightsPage } from './pages/FlightsPage';
+import { ConflictCenterPage } from './pages/ConflictCenterPage';
 import { AirportsPage } from './pages/AirportsPage';
 import { RunwaysPage } from './pages/RunwaysPage';
 import { GatesStandsPage } from './pages/GatesStandsPage';
 import { FleetPage } from './pages/FleetPage';
+import { TurnaroundsPage } from './pages/TurnaroundsPage';
+import { MaintenancePage } from './pages/MaintenancePage';
+import { CapacityPage } from './pages/CapacityPage';
+import { RecommenderPage } from './pages/RecommenderPage';
+import { SimulatorPage } from './pages/SimulatorPage';
+import { NetworkMapPage } from './pages/NetworkMapPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
 
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated } = useAuth();
   return isAuthenticated ? children : <Navigate to="/login" replace />;
 };
-
-const PlaceholderModule = ({ title }) => (
-  <div className="bg-[#0E1729] border border-[#1E2D4A] rounded-xl p-6">
-    <h1 className="text-lg font-bold text-white">{title}</h1>
-    <p className="text-xs font-mono text-slate-400 mt-1">Ready for Frontend Step 3 implementation.</p>
-  </div>
-);
 
 export default function App() {
   return (
@@ -41,18 +42,18 @@ export default function App() {
               <Route index element={<DashboardPage />} />
               <Route path="scheduler" element={<SchedulerPage />} />
               <Route path="flights" element={<FlightsPage />} />
-              <Route path="conflicts" element={<PlaceholderModule title="Conflict Center" />} />
+              <Route path="conflicts" element={<ConflictCenterPage />} />
               <Route path="airports" element={<AirportsPage />} />
               <Route path="runways" element={<RunwaysPage />} />
               <Route path="gates-stands" element={<GatesStandsPage />} />
               <Route path="fleet" element={<FleetPage />} />
-              <Route path="turnarounds" element={<PlaceholderModule title="Turnaround Operations" />} />
-              <Route path="maintenance" element={<PlaceholderModule title="Maintenance & Closures" />} />
-              <Route path="capacity" element={<PlaceholderModule title="Airport Capacity Monitor" />} />
-              <Route path="recommender" element={<PlaceholderModule title="Intelligent Resource Advisor" />} />
-              <Route path="simulator" element={<PlaceholderModule title="What-If Disruption Simulator" />} />
-              <Route path="network-map" element={<PlaceholderModule title="Network & Simulated Telemetry Map" />} />
-              <Route path="analytics" element={<PlaceholderModule title="Reports & Analytics" />} />
+              <Route path="turnarounds" element={<TurnaroundsPage />} />
+              <Route path="maintenance" element={<MaintenancePage />} />
+              <Route path="capacity" element={<CapacityPage />} />
+              <Route path="recommender" element={<RecommenderPage />} />
+              <Route path="simulator" element={<SimulatorPage />} />
+              <Route path="network-map" element={<NetworkMapPage />} />
+              <Route path="analytics" element={<AnalyticsPage />} />
             </Route>
           </Routes>
         </BrowserRouter>
