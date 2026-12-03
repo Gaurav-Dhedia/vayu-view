@@ -1,16 +1,34 @@
-# React + Vite
+# VayuView — Aviation Operations Control Center (AOCC)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**VayuView** is a full-stack MERN (MongoDB, Express.js, React.js, Node.js) Aviation Operations Control Center platform built for multi-airport flight scheduling, physical resource reservation (runways, terminal gates, apron parking stands, aircraft fleet), conflict detection, ground turnaround management, and real-time operational telemetry.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Key Features
+* **Role-Based Access Control (RBAC):** JWT authentication across 6 operational roles (`SUPER_ADMIN`, `AIRPORT_ADMIN`, `FLIGHT_OPS_MANAGER`, `AIRLINE_OPERATOR`, `MAINTENANCE_MANAGER`, `ANALYST`).
+* **Transactional Conflict Detection Engine:** Uses MongoDB Replica Set ACID transactions to prevent overlapping assignments across aircraft, runways (with wake-turbulence separation buffers), terminal gates, and parking stands.
+* **24-Hour UTC Gantt Flight Scheduler:** Visualizes resource reservations and integrates a rule-based Resource Allocation Advisor to auto-suggest conflict-free asset packages.
+* **Ground Turnaround & Maintenance Management:** Tracks 12 ramp turnaround milestones and enforces runway/aircraft maintenance closure blocks on the scheduling timeline.
+* **Non-Destructive "What-If" Disruption Simulator:** Models cascading flight delays from runway closures or AOG aircraft groundings in memory without altering production records.
+* **Real-Time Telemetry & Analytics:** Live Socket.IO event broadcasts, interactive Leaflet network map with simulated flight positions, and Recharts capacity/OTP analytics.
 
-## React Compiler
+---
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Technology Stack
+* **Frontend:** React 19, Vite, Tailwind CSS, React Router, Axios, Socket.IO Client, Recharts, Leaflet (`react-leaflet`), Lucide Icons
+* **Backend:** Node.js, Express.js, Mongoose ODM, Socket.IO, JSON Web Tokens (`jsonwebtoken`), `bcryptjs`, Zod Validation
+* **Database:** MongoDB Atlas (Replica Set with ACID Multi-Document Transactions)
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Installation & Execution Steps
+
+### 1. Prerequisites
+* Node.js (v20+ recommended) & npm
+* MongoDB Atlas Replica Set connection URI
+
+### 2. Backend Setup (`server/`)
+```bash
+cd server
+npm install
+

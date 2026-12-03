@@ -3,15 +3,33 @@ import { Map as MapIcon, Radio } from 'lucide-react';
 import { MapContainer, TileLayer, CircleMarker, Popup, Polyline } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import api from '../api/client';
+import { useOperations } from '../context/OperationsContext';
 
 export const NetworkMapPage = () => {
+  const { airports } = useOperations();
   const [mapData, setMapData] = useState({ airports: [], flights: [] });
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    api.get('/intelligence/network-map').then((res) => {
-      setMapData(res.data.data || { airports: [], flights: [] });
-    });
-  }, []);
+    api
+      .get('/intelligence/network-map')
+      .then((res) => {
+        setMapData(res.data.data || { airports: [], flights: [] });
+      })
+      .catch((err) => {
+        setError(err.response?.data?.message || 'Using local airport coordinates fallback.');
+        // Fallback to airports already loaded in OperationsContext
+        const fallbackAirports = (airports || []).map((a) => ({
+          _id: a._id,
+          iataCode: a.iataCode,
+          name: a.name,
+          operationalStatus: a.operationalStatus,
+          latitude: a.location?.coordinates?.[1] ?? 19.0896,
+          longitude: a.location?.coordinates?.[0] ?? 72.8656,
+        }));
+        setMapData({ airports: fallbackAirports, flights: [] });
+      });
+  }, [airports]);
 
   return (
     <div className="space-y-6">
@@ -31,14 +49,20 @@ export const NetworkMapPage = () => {
         </span>
       </div>
 
+      {error && (
+        <div className="text-xs font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-3 py-2 rounded-lg">
+          {error}
+        </div>
+      )}
+
       <div className="bg-[#0E1729] border border-[#1E2D4A] rounded-xl overflow-hidden h-[520px]">
         <MapContainer center={[21.5, 78.5]} zoom={5} className="h-full w-full z-0">
           <TileLayer
-            attribution='&copy; OpenStreetMap contributors &copy; CARTO'
-            url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+            attribution='&copy; OpenStreetMap contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            className="brightness-75 invert contrast-125 hue-rotate-180"
           />
 
-          {/* Airport Hub Markers */}
           {(mapData.airports || []).map((ap) => (
             <CircleMarker
               key={ap._id}
@@ -56,7 +80,6 @@ export const NetworkMapPage = () => {
             </CircleMarker>
           ))}
 
-          {/* Active Flight Corridors & Simulated Aircraft Positions */}
           {(mapData.flights || []).map((fl) => (
             <div key={fl.flightId}>
               {fl.originCoords && fl.destinationCoords && (
@@ -76,8 +99,6 @@ export const NetworkMapPage = () => {
                       <strong>{fl.flightNumber}</strong> ({fl.originIata} → {fl.destinationIata})
                       <br />
                       Status: {fl.status} · Progress: {fl.progressPercent}%
-                      <br />
-                      <em>Simulated Telemetry</em>
                     </div>
                   </Popup>
                 </CircleMarker>

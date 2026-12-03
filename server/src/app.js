@@ -13,6 +13,7 @@ import flightRoutes from './routes/flight.routes.js';
 import turnaroundRoutes from './routes/turnaround.routes.js';
 import maintenanceRoutes from './routes/maintenance.routes.js';
 import operationsRoutes from './routes/operations.routes.js';
+import intelligenceRoutes from './routes/intelligence.routes.js';
 
 const app = express();
 
@@ -49,6 +50,7 @@ app.use('/api/v1/flights', flightRoutes);
 app.use('/api/v1/turnarounds', turnaroundRoutes);
 app.use('/api/v1/maintenance', maintenanceRoutes);
 app.use('/api/v1/operations', operationsRoutes);
+app.use('/api/v1/intelligence', intelligenceRoutes);
 
 // 404 & Centralized Error Handling
 app.use(notFoundHandler);

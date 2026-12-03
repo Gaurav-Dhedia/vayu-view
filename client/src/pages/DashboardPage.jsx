@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useCallback } from "react";
+import { Link } from "react-router-dom";
 import {
   Plane,
   AlertTriangle,
@@ -9,10 +9,10 @@ import {
   RefreshCw,
   ArrowRight,
   Clock,
-} from 'lucide-react';
-import api from '../api/client';
-import { useOperations } from '../context/OperationsContext';
-import { StatusBadge } from '../components/StatusBadge';
+} from "lucide-react";
+import api from "../api/client";
+import { useOperations } from "../context/OperationsContext";
+import { StatusBadge } from "../components/StatusBadge";
 
 export const DashboardPage = () => {
   const { selectedAirportId, airports } = useOperations();
@@ -23,7 +23,7 @@ export const DashboardPage = () => {
   const loadDashboard = useCallback(async () => {
     setLoading(true);
     try {
-      const query = selectedAirportId ? `?airportId=${selectedAirportId}` : '';
+      const query = selectedAirportId ? `?airportId=${selectedAirportId}` : "";
       const [dashRes, rwyRes] = await Promise.all([
         api.get(`/intelligence/dashboard${query}`),
         api.get(`/infrastructure/runways${query}`),
@@ -31,7 +31,21 @@ export const DashboardPage = () => {
       setData(dashRes.data.data);
       setRunways(rwyRes.data.data || []);
     } catch (err) {
-      console.error('Dashboard load error:', err.message);
+      console.error("Dashboard load error:", err.response?.data || err.message);
+      setData({
+        kpis: {
+          flights: { total: 0, active: 0, delayed: 0 },
+          openConflictsCount: 0,
+          availableRunways: 0,
+          totalRunways: 0,
+          availableAircraft: 0,
+          totalAircraft: 0,
+          activeMaintenanceCount: 0,
+          turnaroundsAtRisk: 0,
+        },
+        upcomingFlights: [],
+        recentConflicts: [],
+      });
     } finally {
       setLoading(false);
     }
@@ -47,7 +61,10 @@ export const DashboardPage = () => {
         <div className="h-8 w-64 bg-[#0E1729] rounded-lg" />
         <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
           {[...Array(6)].map((_, i) => (
-            <div key={i} className="h-24 bg-[#0E1729] border border-[#1E2D4A] rounded-xl" />
+            <div
+              key={i}
+              className="h-24 bg-[#0E1729] border border-[#1E2D4A] rounded-xl"
+            />
           ))}
         </div>
         <div className="h-72 bg-[#0E1729] border border-[#1E2D4A] rounded-xl" />
@@ -60,46 +77,50 @@ export const DashboardPage = () => {
 
   const kpiCards = [
     {
-      label: 'ACTIVE / SCHEDULED FLIGHTS',
+      label: "ACTIVE / SCHEDULED FLIGHTS",
       value: kpis.flights.total,
       sub: `${kpis.flights.active} Airborne/Boarding · ${kpis.flights.delayed} Delayed`,
       icon: Plane,
-      accent: 'text-sky-400',
+      accent: "text-sky-400",
     },
     {
-      label: 'OPEN CONFLICTS',
+      label: "OPEN CONFLICTS",
       value: kpis.openConflictsCount,
-      sub: kpis.openConflictsCount > 0 ? 'Immediate triage required' : 'Zero active collisions',
+      sub:
+        kpis.openConflictsCount > 0
+          ? "Immediate triage required"
+          : "Zero active collisions",
       icon: AlertTriangle,
-      accent: kpis.openConflictsCount > 0 ? 'text-rose-400' : 'text-emerald-400',
+      accent:
+        kpis.openConflictsCount > 0 ? "text-rose-400" : "text-emerald-400",
     },
     {
-      label: 'AVAILABLE RUNWAYS',
+      label: "AVAILABLE RUNWAYS",
       value: `${kpis.availableRunways}/${kpis.totalRunways}`,
-      sub: 'Operational movement surfaces',
+      sub: "Operational movement surfaces",
       icon: GitBranch,
-      accent: 'text-emerald-400',
+      accent: "text-emerald-400",
     },
     {
-      label: 'FLEET READINESS',
+      label: "FLEET READINESS",
       value: `${kpis.availableAircraft}/${kpis.totalAircraft}`,
-      sub: 'Airworthy & dispatchable',
+      sub: "Airworthy & dispatchable",
       icon: Building2,
-      accent: 'text-cyan-400',
+      accent: "text-cyan-400",
     },
     {
-      label: 'ACTIVE MAINTENANCE',
+      label: "ACTIVE MAINTENANCE",
       value: kpis.activeMaintenanceCount,
-      sub: 'Scheduled / in-progress blocks',
+      sub: "Scheduled / in-progress blocks",
       icon: Wrench,
-      accent: 'text-amber-400',
+      accent: "text-amber-400",
     },
     {
-      label: 'TURNAROUNDS AT RISK',
+      label: "TURNAROUNDS AT RISK",
       value: kpis.turnaroundsAtRisk,
-      sub: 'Outbound connection slippage',
+      sub: "Outbound connection slippage",
       icon: RefreshCw,
-      accent: kpis.turnaroundsAtRisk > 0 ? 'text-amber-400' : 'text-slate-300',
+      accent: kpis.turnaroundsAtRisk > 0 ? "text-amber-400" : "text-slate-300",
     },
   ];
 
@@ -108,10 +129,13 @@ export const DashboardPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-white tracking-tight">
-            {activeSector ? `${activeSector.name} (${activeSector.iataCode})` : 'Network-Wide AOCC Command'}
+            {activeSector
+              ? `${activeSector.name} (${activeSector.iataCode})`
+              : "Network-Wide AOCC Command"}
           </h1>
           <p className="text-xs font-mono text-slate-400 mt-0.5">
-            REAL-TIME FLIGHT MOVEMENTS, RESOURCE UTILIZATION & CONFLICT TELEMETRY
+            REAL-TIME FLIGHT MOVEMENTS, RESOURCE UTILIZATION & CONFLICT
+            TELEMETRY
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -147,10 +171,14 @@ export const DashboardPage = () => {
                 </span>
                 <Icon className={`w-4 h-4 ${card.accent}`} />
               </div>
-              <div className={`text-2xl font-mono font-bold mt-2 tabular-nums ${card.accent}`}>
+              <div
+                className={`text-2xl font-mono font-bold mt-2 tabular-nums ${card.accent}`}
+              >
                 {card.value}
               </div>
-              <div className="text-[11px] text-slate-500 mt-1 truncate">{card.sub}</div>
+              <div className="text-[11px] text-slate-500 mt-1 truncate">
+                {card.sub}
+              </div>
             </div>
           );
         })}
@@ -163,9 +191,14 @@ export const DashboardPage = () => {
           <div className="px-5 py-4 border-b border-[#1E2D4A] flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-sky-400" />
-              <h2 className="font-semibold text-sm text-white">Active & Upcoming Flight Movements</h2>
+              <h2 className="font-semibold text-sm text-white">
+                Active & Upcoming Flight Movements
+              </h2>
             </div>
-            <Link to="/flights" className="text-xs font-mono text-sky-400 hover:underline">
+            <Link
+              to="/flights"
+              className="text-xs font-mono text-sky-400 hover:underline"
+            >
               VIEW ALL FLIGHTS →
             </Link>
           </div>
@@ -185,25 +218,38 @@ export const DashboardPage = () => {
               <tbody className="divide-y divide-[#1E2D4A]/60 text-xs">
                 {upcomingFlights.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-500 font-mono">
-                      No active flights scheduled. Click "Schedule Flight" to create an operational leg.
+                    <td
+                      colSpan={6}
+                      className="py-8 text-center text-slate-500 font-mono"
+                    >
+                      No active flights scheduled. Click "Schedule Flight" to
+                      create an operational leg.
                     </td>
                   </tr>
                 ) : (
                   upcomingFlights.map((f) => (
                     <tr key={f._id} className="hover:bg-[#131F36]/70">
-                      <td className="py-3 px-4 font-mono font-bold text-sky-300">{f.flightNumber}</td>
+                      <td className="py-3 px-4 font-mono font-bold text-sky-300">
+                        {f.flightNumber}
+                      </td>
                       <td className="py-3 px-4 font-mono text-slate-200">
-                        {f.originAirportId?.iataCode} → {f.destinationAirportId?.iataCode}
+                        {f.originAirportId?.iataCode} →{" "}
+                        {f.destinationAirportId?.iataCode}
                       </td>
                       <td className="py-3 px-4 font-mono text-slate-400">
-                        {f.aircraftId?.registrationNumber || '—'}
+                        {f.aircraftId?.registrationNumber || "—"}
                       </td>
                       <td className="py-3 px-4 font-mono tabular-nums text-slate-300">
-                        {new Date(f.schedule.scheduledDeparture).toISOString().slice(11, 16)}Z
+                        {new Date(f.schedule.scheduledDeparture)
+                          .toISOString()
+                          .slice(11, 16)}
+                        Z
                       </td>
                       <td className="py-3 px-4 font-mono tabular-nums text-slate-300">
-                        {new Date(f.schedule.scheduledArrival).toISOString().slice(11, 16)}Z
+                        {new Date(f.schedule.scheduledArrival)
+                          .toISOString()
+                          .slice(11, 16)}
+                        Z
                       </td>
                       <td className="py-3 px-4">
                         <StatusBadge status={f.status} />
@@ -220,8 +266,13 @@ export const DashboardPage = () => {
         <div className="space-y-6">
           <div className="bg-[#0E1729] border border-[#1E2D4A] rounded-xl p-5">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-semibold text-sm text-white">Runway Surface Status</h2>
-              <Link to="/runways" className="text-[11px] font-mono text-sky-400 hover:underline">
+              <h2 className="font-semibold text-sm text-white">
+                Runway Surface Status
+              </h2>
+              <Link
+                to="/runways"
+                className="text-[11px] font-mono text-sky-400 hover:underline"
+              >
                 MANAGE
               </Link>
             </div>
@@ -232,7 +283,9 @@ export const DashboardPage = () => {
                   className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#131F36] border border-[#1E2D4A]"
                 >
                   <div>
-                    <span className="font-mono font-bold text-xs text-white">{rwy.designation}</span>
+                    <span className="font-mono font-bold text-xs text-white">
+                      {rwy.designation}
+                    </span>
                     <span className="ml-2 text-[11px] font-mono text-slate-400">
                       ({rwy.airportId?.iataCode}) · {rwy.lengthMeters}m
                     </span>
@@ -245,8 +298,13 @@ export const DashboardPage = () => {
 
           <div className="bg-[#0E1729] border border-[#1E2D4A] rounded-xl p-5">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-semibold text-sm text-white">Recent Conflict Alerts</h2>
-              <Link to="/conflicts" className="text-[11px] font-mono text-rose-400 hover:underline">
+              <h2 className="font-semibold text-sm text-white">
+                Recent Conflict Alerts
+              </h2>
+              <Link
+                to="/conflicts"
+                className="text-[11px] font-mono text-rose-400 hover:underline"
+              >
                 TRIAGE ({recentConflicts.length})
               </Link>
             </div>

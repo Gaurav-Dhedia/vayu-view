@@ -15,12 +15,26 @@ import { useOperations } from '../context/OperationsContext';
 export const AnalyticsPage = () => {
   const { selectedAirportId } = useOperations();
   const [summary, setSummary] = useState(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
+    setError('');
     const query = selectedAirportId ? `?airportId=${selectedAirportId}` : '';
-    api.get(`/intelligence/analytics${query}`).then((res) => {
-      setSummary(res.data.data);
-    });
+    api
+      .get(`/intelligence/analytics${query}`)
+      .then((res) => {
+        setSummary(res.data.data || {});
+      })
+      .catch((err) => {
+        setError(err.response?.data?.message || 'Could not load analytics from /api/v1/intelligence/analytics');
+        setSummary({
+          onTimePerformancePercent: 100,
+          totalFlights: 0,
+          averageDelayMinutes: 0,
+          totalConflicts: 0,
+          byStatus: { SCHEDULED: 0, IN_FLIGHT: 0, ARRIVED: 0, DELAYED: 0 },
+        });
+      });
   }, [selectedAirportId]);
 
   if (!summary) {
@@ -43,6 +57,12 @@ export const AnalyticsPage = () => {
           ON-TIME PERFORMANCE (OTP), DELAY METRICS & FLIGHT DISTRIBUTION
         </p>
       </div>
+
+      {error && (
+        <div className="text-xs font-mono text-rose-300 bg-rose-500/10 border border-rose-500/30 px-3 py-2 rounded-lg">
+          API Warning: {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div className="bg-[#0E1729] border border-[#1E2D4A] rounded-xl p-4">
