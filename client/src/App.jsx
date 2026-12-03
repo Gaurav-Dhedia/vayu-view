@@ -3,6 +3,13 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { OperationsProvider } from './context/OperationsContext';
 import { OperationsLayout } from './components/OperationsLayout';
 import { LoginPage } from './pages/LoginPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { SchedulerPage } from './pages/SchedulerPage';
+import { FlightsPage } from './pages/FlightsPage';
+import { AirportsPage } from './pages/AirportsPage';
+import { RunwaysPage } from './pages/RunwaysPage';
+import { GatesStandsPage } from './pages/GatesStandsPage';
+import { FleetPage } from './pages/FleetPage';
 
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated } = useAuth();
@@ -12,7 +19,7 @@ const ProtectedRoute = ({ children }) => {
 const PlaceholderModule = ({ title }) => (
   <div className="bg-[#0E1729] border border-[#1E2D4A] rounded-xl p-6">
     <h1 className="text-lg font-bold text-white">{title}</h1>
-    <p className="text-xs font-mono text-slate-400 mt-1">Module shell initialized — ready for view implementation.</p>
+    <p className="text-xs font-mono text-slate-400 mt-1">Ready for Frontend Step 3 implementation.</p>
   </div>
 );
 
@@ -31,14 +38,14 @@ export default function App() {
                 </ProtectedRoute>
               }
             >
-              <Route index element={<PlaceholderModule title="AOCC Operations Dashboard" />} />
-              <Route path="scheduler" element={<PlaceholderModule title="Flight Scheduling & Gantt Timeline" />} />
-              <Route path="flights" element={<PlaceholderModule title="Flight Operations" />} />
+              <Route index element={<DashboardPage />} />
+              <Route path="scheduler" element={<SchedulerPage />} />
+              <Route path="flights" element={<FlightsPage />} />
               <Route path="conflicts" element={<PlaceholderModule title="Conflict Center" />} />
-              <Route path="airports" element={<PlaceholderModule title="Airports Management" />} />
-              <Route path="runways" element={<PlaceholderModule title="Runways Management" />} />
-              <Route path="gates-stands" element={<PlaceholderModule title="Gates & Parking Stands" />} />
-              <Route path="fleet" element={<PlaceholderModule title="Aircraft Fleet" />} />
+              <Route path="airports" element={<AirportsPage />} />
+              <Route path="runways" element={<RunwaysPage />} />
+              <Route path="gates-stands" element={<GatesStandsPage />} />
+              <Route path="fleet" element={<FleetPage />} />
               <Route path="turnarounds" element={<PlaceholderModule title="Turnaround Operations" />} />
               <Route path="maintenance" element={<PlaceholderModule title="Maintenance & Closures" />} />
               <Route path="capacity" element={<PlaceholderModule title="Airport Capacity Monitor" />} />

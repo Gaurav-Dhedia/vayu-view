@@ -1,0 +1,200 @@
+import { useState, useEffect, useCallback } from 'react';
+import { GitBranch, Plus, X } from 'lucide-react';
+import api from '../api/client';
+import { useOperations } from '../context/OperationsContext';
+import { StatusBadge } from '../components/StatusBadge';
+
+export const RunwaysPage = () => {
+  const { airports, selectedAirportId } = useOperations();
+  const [runways, setRunways] = useState([]);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [form, setForm] = useState({
+    airportId: '',
+    designation: '09L/27R',
+    lengthMeters: 3600,
+    widthMeters: 45,
+    surfaceType: 'ASPHALT',
+    ilsCategory: 'CAT_III',
+    supportedCategories: ['LIGHT', 'MEDIUM', 'HEAVY'],
+  });
+
+  const loadRunways = useCallback(async () => {
+    const query = selectedAirportId ? `?airportId=${selectedAirportId}` : '';
+    const res = await api.get(`/infrastructure/runways${query}`);
+    setRunways(res.data.data || []);
+  }, [selectedAirportId]);
+
+  useEffect(() => {
+    loadRunways();
+  }, [loadRunways]);
+
+  const handleCreate = async (e) => {
+    e.preventDefault();
+    await api.post('/infrastructure/runways', {
+      ...form,
+      airportId: form.airportId || selectedAirportId || airports[0]?._id,
+      lengthMeters: Number(form.lengthMeters),
+      widthMeters: Number(form.widthMeters),
+    });
+    setModalOpen(false);
+    loadRunways();
+  };
+
+  const handleStatusChange = async (id, status) => {
+    await api.patch(`/infrastructure/runways/${id}`, { status });
+    loadRunways();
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-white flex items-center gap-2">
+            <GitBranch className="w-5 h-5 text-sky-400" />
+            <span>Runways & Movement Surfaces</span>
+          </h1>
+          <p className="text-xs font-mono text-slate-400 mt-0.5">
+            CONFIGURE RUNWAY DIMENSIONS, ILS CAPABILITIES & SURFACE AVAILABILITY
+          </p>
+        </div>
+        <button
+          onClick={() => setModalOpen(true)}
+          className="px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add Runway</span>
+        </button>
+      </div>
+
+      <div className="bg-[#0E1729] border border-[#1E2D4A] rounded-xl overflow-x-auto">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="border-b border-[#1E2D4A] text-[10px] font-mono text-slate-400 bg-[#0B1221]">
+              <th className="py-3 px-4">DESIGNATION</th>
+              <th className="py-3 px-4">AIRPORT</th>
+              <th className="py-3 px-4">DIMENSIONS</th>
+              <th className="py-3 px-4">SURFACE / ILS</th>
+              <th className="py-3 px-4">SUPPORTED WAKE</th>
+              <th className="py-3 px-4">STATUS</th>
+              <th className="py-3 px-4">SET STATE</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#1E2D4A]/60 text-xs">
+            {runways.map((r) => (
+              <tr key={r._id} className="hover:bg-[#131F36]/70">
+                <td className="py-3 px-4 font-mono font-bold text-white">{r.designation}</td>
+                <td className="py-3 px-4 font-mono text-sky-400">{r.airportId?.iataCode}</td>
+                <td className="py-3 px-4 font-mono text-slate-300">
+                  {r.lengthMeters}m × {r.widthMeters}m
+                </td>
+                <td className="py-3 px-4 font-mono text-slate-400">
+                  {r.surfaceType} · {r.ilsCategory}
+                </td>
+                <td className="py-3 px-4 font-mono text-slate-300">
+                  {(r.supportedCategories || []).join(', ')}
+                </td>
+                <td className="py-3 px-4">
+                  <StatusBadge status={r.status} />
+                </td>
+                <td className="py-3 px-4">
+                  <select
+                    value={r.status}
+                    onChange={(e) => handleStatusChange(r._id, e.target.value)}
+                    className="bg-[#131F36] border border-[#1E2D4A] rounded px-2 py-1 text-xs font-mono text-slate-200"
+                  >
+                    <option value="AVAILABLE">AVAILABLE</option>
+                    <option value="RESTRICTED">RESTRICTED</option>
+                    <option value="MAINTENANCE">MAINTENANCE</option>
+                    <option value="CLOSED">CLOSED</option>
+                  </select>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className="bg-[#0E1729] border border-[#1E2D4A] rounded-2xl w-full max-w-md p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#1E2D4A] pb-3">
+              <h3 className="font-bold text-white">Add Runway Surface</h3>
+              <button onClick={() => setModalOpen(false)} className="text-slate-400">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleCreate} className="space-y-3 text-xs">
+              <div>
+                <label className="text-slate-400 font-mono block mb-1">AIRPORT</label>
+                <select
+                  required
+                  value={form.airportId || selectedAirportId || airports[0]?._id || ''}
+                  onChange={(e) => setForm({ ...form, airportId: e.target.value })}
+                  className="w-full bg-[#131F36] border border-[#1E2D4A] rounded px-3 py-2 text-white font-mono"
+                >
+                  {airports.map((a) => (
+                    <option key={a._id} value={a._id}>
+                      {a.iataCode} — {a.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-400 font-mono block mb-1">DESIGNATION</label>
+                  <input
+                    required
+                    value={form.designation}
+                    onChange={(e) => setForm({ ...form, designation: e.target.value })}
+                    className="w-full bg-[#131F36] border border-[#1E2D4A] rounded px-3 py-2 text-white font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-400 font-mono block mb-1">ILS CATEGORY</label>
+                  <select
+                    value={form.ilsCategory}
+                    onChange={(e) => setForm({ ...form, ilsCategory: e.target.value })}
+                    className="w-full bg-[#131F36] border border-[#1E2D4A] rounded px-3 py-2 text-white font-mono"
+                  >
+                    <option value="NONE">NONE</option>
+                    <option value="CAT_I">CAT I</option>
+                    <option value="CAT_II">CAT II</option>
+                    <option value="CAT_III">CAT III</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-slate-400 font-mono block mb-1">LENGTH (M)</label>
+                  <input
+                    type="number"
+                    required
+                    value={form.lengthMeters}
+                    onChange={(e) => setForm({ ...form, lengthMeters: e.target.value })}
+                    className="w-full bg-[#131F36] border border-[#1E2D4A] rounded px-3 py-2 text-white font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-400 font-mono block mb-1">WIDTH (M)</label>
+                  <input
+                    type="number"
+                    required
+                    value={form.widthMeters}
+                    onChange={(e) => setForm({ ...form, widthMeters: e.target.value })}
+                    className="w-full bg-[#131F36] border border-[#1E2D4A] rounded px-3 py-2 text-white font-mono"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-3">
+                <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 rounded bg-[#131F36]">
+                  Cancel
+                </button>
+                <button type="submit" className="px-4 py-2 rounded bg-sky-500 text-slate-950 font-semibold">
+                  Create Runway
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
