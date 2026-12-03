@@ -1,3 +1,19 @@
+// Register all Mongoose schemas upfront so .populate() never throws MissingSchemaError
+import './models/Organization.js';
+import './models/User.js';
+import './models/Airport.js';
+import './models/Runway.js';
+import './models/Gate.js';
+import './models/ParkingStand.js';
+import './models/Aircraft.js';
+import './models/Flight.js';
+import './models/ResourceReservation.js';
+import './models/Turnaround.js';
+import './models/MaintenanceRecord.js';
+import './models/Conflict.js';
+import './models/Notification.js';
+import './models/AuditLog.js';
+
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';

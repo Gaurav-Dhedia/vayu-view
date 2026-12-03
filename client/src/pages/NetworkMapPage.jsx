@@ -3,10 +3,8 @@ import { Map as MapIcon, Radio } from 'lucide-react';
 import { MapContainer, TileLayer, CircleMarker, Popup, Polyline } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import api from '../api/client';
-import { useOperations } from '../context/OperationsContext';
 
 export const NetworkMapPage = () => {
-  const { airports } = useOperations();
   const [mapData, setMapData] = useState({ airports: [], flights: [] });
   const [error, setError] = useState('');
 
@@ -17,19 +15,9 @@ export const NetworkMapPage = () => {
         setMapData(res.data.data || { airports: [], flights: [] });
       })
       .catch((err) => {
-        setError(err.response?.data?.message || 'Using local airport coordinates fallback.');
-        // Fallback to airports already loaded in OperationsContext
-        const fallbackAirports = (airports || []).map((a) => ({
-          _id: a._id,
-          iataCode: a.iataCode,
-          name: a.name,
-          operationalStatus: a.operationalStatus,
-          latitude: a.location?.coordinates?.[1] ?? 19.0896,
-          longitude: a.location?.coordinates?.[0] ?? 72.8656,
-        }));
-        setMapData({ airports: fallbackAirports, flights: [] });
+        setError(err.response?.data?.message || 'Failed to fetch network telemetry');
       });
-  }, [airports]);
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -50,7 +38,7 @@ export const NetworkMapPage = () => {
       </div>
 
       {error && (
-        <div className="text-xs font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-3 py-2 rounded-lg">
+        <div className="text-xs font-mono text-rose-300 bg-rose-500/10 border border-rose-500/30 px-3 py-2 rounded-lg">
           {error}
         </div>
       )}
@@ -63,48 +51,78 @@ export const NetworkMapPage = () => {
             className="brightness-75 invert contrast-125 hue-rotate-180"
           />
 
-          {(mapData.airports || []).map((ap) => (
-            <CircleMarker
-              key={ap._id}
-              center={[ap.latitude, ap.longitude]}
-              radius={9}
-              pathOptions={{ color: '#38BDF8', fillColor: '#0EA5E9', fillOpacity: 0.85 }}
-            >
-              <Popup>
-                <div className="text-xs font-mono text-slate-900">
-                  <strong>{ap.iataCode}</strong> — {ap.name}
-                  <br />
-                  Status: {ap.operationalStatus}
-                </div>
-              </Popup>
-            </CircleMarker>
-          ))}
-
-          {(mapData.flights || []).map((fl) => (
-            <div key={fl.flightId}>
-              {fl.originCoords && fl.destinationCoords && (
-                <Polyline
-                  positions={[fl.originCoords, fl.destinationCoords]}
-                  pathOptions={{ color: '#38BDF8', weight: 1.5, dashArray: '5, 6', opacity: 0.6 }}
-                />
-              )}
-              {fl.currentPosition && (
-                <CircleMarker
-                  center={[fl.currentPosition.latitude, fl.currentPosition.longitude]}
-                  radius={6}
-                  pathOptions={{ color: '#F59E0B', fillColor: '#FBBF24', fillOpacity: 0.95 }}
-                >
-                  <Popup>
-                    <div className="text-xs font-mono text-slate-900">
-                      <strong>{fl.flightNumber}</strong> ({fl.originIata} → {fl.destinationIata})
-                      <br />
-                      Status: {fl.status} · Progress: {fl.progressPercent}%
+          {/* Airport Hub Markers (GeoJSON stores [lng, lat], Leaflet uses [lat, lng]) */}
+          {(mapData.airports || []).map((ap) => {
+            const coords = ap.location?.coordinates;
+            if (!coords || coords.length < 2) return null;
+            const [lng, lat] = coords;
+            return (
+              <CircleMarker
+                key={ap._id}
+                center={[lat, lng]}
+                radius={10}
+                pathOptions={{ color: '#38BDF8', fillColor: '#0EA5E9', fillOpacity: 0.9 }}
+              >
+                <Popup>
+                  <div className="text-xs font-mono text-slate-900 space-y-0.5">
+                    <div>
+                      <strong>{ap.iataCode}</strong> ({ap.icaoCode}) — {ap.name}
                     </div>
-                  </Popup>
-                </CircleMarker>
-              )}
-            </div>
-          ))}
+                    <div>Status: {ap.operationalStatus}</div>
+                    <div>
+                      Runways: {ap.metrics?.availableRunways}/{ap.metrics?.totalRunways} · Active Deps:{' '}
+                      {ap.metrics?.activeDepartures || 0}
+                    </div>
+                  </div>
+                </Popup>
+              </CircleMarker>
+            );
+          })}
+
+          {/* Active Flight Corridors & Simulated Aircraft Positions */}
+          {(mapData.flights || []).map((fl) => {
+            const orig = fl.origin?.coordinates;
+            const dest = fl.destination?.coordinates;
+            const sim = fl.simulatedPosition;
+            const hasRoute = orig?.length === 2 && dest?.length === 2;
+
+            return (
+              <div key={fl.flightId}>
+                {hasRoute && (
+                  <Polyline
+                    positions={[
+                      [orig[1], orig[0]],
+                      [dest[1], dest[0]],
+                    ]}
+                    pathOptions={{ color: '#38BDF8', weight: 2, dashArray: '6, 6', opacity: 0.7 }}
+                  />
+                )}
+                {sim && typeof sim.latitude === 'number' && typeof sim.longitude === 'number' && (
+                  <CircleMarker
+                    center={[sim.latitude, sim.longitude]}
+                    radius={6}
+                    pathOptions={{ color: '#F59E0B', fillColor: '#FBBF24', fillOpacity: 0.95 }}
+                  >
+                    <Popup>
+                      <div className="text-xs font-mono text-slate-900 space-y-0.5">
+                        <div>
+                          <strong>{fl.flightNumber}</strong> ({fl.origin?.iataCode} → {fl.destination?.iataCode})
+                        </div>
+                        <div>Aircraft: {fl.aircraft} ({fl.aircraftType})</div>
+                        <div>
+                          Phase: {fl.derivedPhase} · Progress: {fl.progressPct}%
+                        </div>
+                        <div>
+                          Alt: {sim.altitudeFt} ft · GS: {sim.groundSpeedKts} kts
+                        </div>
+                        <em>Simulated Telemetry</em>
+                      </div>
+                    </Popup>
+                  </CircleMarker>
+                )}
+              </div>
+            );
+          })}
         </MapContainer>
       </div>
     </div>
