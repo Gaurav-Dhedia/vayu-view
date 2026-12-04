@@ -8,31 +8,42 @@ export const ConflictCenterPage = () => {
   const { selectedAirportId, refreshGlobalState } = useOperations();
   const [statusFilter, setStatusFilter] = useState('OPEN');
   const [conflicts, setConflicts] = useState([]);
+  const [error, setError] = useState('');
 
   const loadConflicts = useCallback(async () => {
-    const params = new URLSearchParams();
-    if (statusFilter) params.set('status', statusFilter);
-    if (selectedAirportId) params.set('airportId', selectedAirportId);
-    const res = await api.get(`/operations/conflicts?${params.toString()}`);
-    setConflicts(res.data.data || []);
+    setError('');
+    try {
+      const params = new URLSearchParams();
+      if (statusFilter) params.set('status', statusFilter);
+      if (selectedAirportId) params.set('airportId', selectedAirportId);
+      const res = await api.get(`/operations/conflicts?${params.toString()}`);
+      setConflicts(res.data.data || []);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load conflicts.');
+    }
   }, [statusFilter, selectedAirportId]);
 
   useEffect(() => {
     loadConflicts();
   }, [loadConflicts]);
 
-  const handleAcknowledge = async (id) => {
-    await api.patch(`/operations/conflicts/${id}/acknowledge`);
-    await loadConflicts();
-    await refreshGlobalState();
+  const updateConflict = async (id, payload) => {
+    setError('');
+    try {
+      await api.patch(`/operations/conflicts/${id}`, payload);
+      await loadConflicts();
+      await refreshGlobalState();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to update conflict status.');
+    }
   };
 
-  const handleResolve = async (id) => {
+  const handleAcknowledge = (id) => updateConflict(id, { status: 'ACKNOWLEDGED' });
+
+  const handleResolve = (id) => {
     const resolutionNotes = prompt('Enter resolution action taken:', 'Reassigned to alternate resource slot');
     if (!resolutionNotes) return;
-    await api.patch(`/operations/conflicts/${id}/resolve`, { resolutionNotes });
-    await loadConflicts();
-    await refreshGlobalState();
+    updateConflict(id, { status: 'RESOLVED', resolutionNotes });
   };
 
   return (
@@ -62,6 +73,12 @@ export const ConflictCenterPage = () => {
           ))}
         </div>
       </div>
+
+      {error && (
+        <div className="p-3 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-mono">
+          {error}
+        </div>
+      )}
 
       <div className="space-y-3">
         {conflicts.length === 0 ? (

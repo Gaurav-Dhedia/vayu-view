@@ -10,58 +10,98 @@ export const GatesStandsPage = () => {
   const [gates, setGates] = useState([]);
   const [stands, setStands] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
+  const [error, setError] = useState('');
   const [form, setForm] = useState({
     airportId: '',
-    code: 'A12',
+    code: 'T2-A12',
     terminal: 'T2',
-    gateType: 'DOMESTIC',
     standType: 'CONTACT',
     hasJetBridge: true,
-    hasGroundPower: true,
   });
 
   const loadData = useCallback(async () => {
-    const query = selectedAirportId ? `?airportId=${selectedAirportId}` : '';
-    const [gRes, sRes] = await Promise.all([
-      api.get(`/infrastructure/gates${query}`),
-      api.get(`/infrastructure/stands${query}`),
-    ]);
-    setGates(gRes.data.data || []);
-    setStands(sRes.data.data || []);
+    setError('');
+    try {
+      const query = selectedAirportId ? `?airportId=${selectedAirportId}` : '';
+      const [gRes, sRes] = await Promise.all([
+        api.get(`/infrastructure/gates${query}`),
+        api.get(`/infrastructure/stands${query}`),
+      ]);
+      setGates(gRes.data.data || []);
+      setStands(sRes.data.data || []);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load gates and parking stands.');
+    }
   }, [selectedAirportId]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
+  const postWithFallback = async (flatPath, nestedPath, payload) => {
+    try {
+      return await api.post(flatPath, payload);
+    } catch (err) {
+      if (err.response?.status === 404) {
+        return await api.post(nestedPath, payload);
+      }
+      throw err;
+    }
+  };
+
   const handleCreate = async (e) => {
     e.preventDefault();
+    setError('');
     const airportId = form.airportId || selectedAirportId || airports[0]?._id;
-    if (activeTab === 'GATES') {
-      await api.post('/infrastructure/gates', {
-        airportId,
-        gateNumber: form.code,
-        terminal: form.terminal,
-        gateType: form.gateType,
-        hasJetBridge: form.hasJetBridge,
-        supportedCategories: ['LIGHT', 'MEDIUM', 'HEAVY'],
-      });
-    } else {
-      await api.post('/infrastructure/stands', {
-        airportId,
-        standNumber: form.code,
-        standType: form.standType,
-        hasGroundPower: form.hasGroundPower,
-        supportedCategories: ['LIGHT', 'MEDIUM', 'HEAVY'],
-      });
+
+    try {
+      if (activeTab === 'GATES') {
+        await postWithFallback(
+          '/infrastructure/gates',
+          `/infrastructure/airports/${airportId}/gates`,
+          {
+            airportId,
+            gateNumber: form.code.toUpperCase().trim(),
+            terminal: form.terminal.trim(),
+            hasJetBridge: Boolean(form.hasJetBridge),
+            supportedCategories: ['LIGHT', 'MEDIUM', 'HEAVY'],
+          }
+        );
+      } else {
+        await postWithFallback(
+          '/infrastructure/stands',
+          `/infrastructure/airports/${airportId}/stands`,
+          {
+            airportId,
+            standNumber: form.code.toUpperCase().trim(),
+            standType: form.standType,
+            supportedCategories: ['LIGHT', 'MEDIUM', 'HEAVY', 'SUPER'],
+          }
+        );
+      }
+      setModalOpen(false);
+      await loadData();
+    } catch (err) {
+      const details = err.response?.data?.errors;
+      const msg = Array.isArray(details)
+        ? details.map((d) => `${d.field || d.path}: ${d.message}`).join(' | ')
+        : err.response?.data?.message || 'Failed to save resource.';
+      setError(msg);
     }
-    setModalOpen(false);
-    loadData();
   };
 
   const updateStatus = async (type, id, status) => {
-    await api.patch(`/infrastructure/${type}/${id}`, { status });
-    loadData();
+    setError('');
+    try {
+      await api.patch(`/infrastructure/${type}/${id}`, { status });
+      await loadData();
+    } catch (err) {
+      const details = err.response?.data?.errors;
+      const msg = Array.isArray(details)
+        ? details.map((d) => `${d.field || d.path}: ${d.message}`).join(' | ')
+        : err.response?.data?.message || 'Failed to update status.';
+      setError(msg);
+    }
   };
 
   return (
@@ -97,7 +137,14 @@ export const GatesStandsPage = () => {
             </button>
           </div>
           <button
-            onClick={() => setModalOpen(true)}
+            onClick={() => {
+              setError('');
+              setForm((prev) => ({
+                ...prev,
+                code: activeTab === 'GATES' ? 'T2-A12' : 'V18',
+              }));
+              setModalOpen(true);
+            }}
             className="px-4 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
@@ -105,6 +152,12 @@ export const GatesStandsPage = () => {
           </button>
         </div>
       </div>
+
+      {error && !modalOpen && (
+        <div className="p-3 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-mono">
+          {error}
+        </div>
+      )}
 
       {activeTab === 'GATES' ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -120,7 +173,7 @@ export const GatesStandsPage = () => {
                 <StatusBadge status={g.status} />
               </div>
               <div className="text-[11px] font-mono text-slate-400">
-                {g.gateType} · {g.hasJetBridge ? 'Aerobridge Equipped' : 'Bus Boarding'}
+                {g.hasJetBridge ? 'Aerobridge Equipped' : 'Bus Boarding'}
               </div>
               <select
                 value={g.status}
@@ -147,7 +200,7 @@ export const GatesStandsPage = () => {
                 <StatusBadge status={s.status} />
               </div>
               <div className="text-[11px] font-mono text-slate-400">
-                {s.standType} · {s.hasGroundPower ? 'GPU Active' : 'No GPU'}
+                {s.standType} STAND
               </div>
               <select
                 value={s.status}
@@ -175,6 +228,11 @@ export const GatesStandsPage = () => {
                 <X className="w-5 h-5" />
               </button>
             </div>
+            {error && (
+              <div className="p-2.5 rounded bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-mono">
+                {error}
+              </div>
+            )}
             <form onSubmit={handleCreate} className="space-y-3 text-xs">
               <div>
                 <label className="text-slate-400 font-mono block mb-1">AIRPORT</label>
@@ -198,18 +256,45 @@ export const GatesStandsPage = () => {
                   required
                   value={form.code}
                   onChange={(e) => setForm({ ...form, code: e.target.value })}
-                  className="w-full bg-[#131F36] border border-[#1E2D4A] rounded px-3 py-2 text-white font-mono"
+                  className="w-full bg-[#131F36] border border-[#1E2D4A] rounded px-3 py-2 text-white font-mono uppercase"
                 />
               </div>
-              {activeTab === 'GATES' && (
+              {activeTab === 'GATES' ? (
+                <>
+                  <div>
+                    <label className="text-slate-400 font-mono block mb-1">TERMINAL</label>
+                    <input
+                      required
+                      value={form.terminal}
+                      onChange={(e) => setForm({ ...form, terminal: e.target.value })}
+                      className="w-full bg-[#131F36] border border-[#1E2D4A] rounded px-3 py-2 text-white font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-400 font-mono block mb-1">BOARDING TYPE</label>
+                    <select
+                      value={form.hasJetBridge ? 'true' : 'false'}
+                      onChange={(e) => setForm({ ...form, hasJetBridge: e.target.value === 'true' })}
+                      className="w-full bg-[#131F36] border border-[#1E2D4A] rounded px-3 py-2 text-white font-mono"
+                    >
+                      <option value="true">AEROBRIDGE EQUIPPED</option>
+                      <option value="false">REMOTE BUS BOARDING</option>
+                    </select>
+                  </div>
+                </>
+              ) : (
                 <div>
-                  <label className="text-slate-400 font-mono block mb-1">TERMINAL</label>
-                  <input
-                    required
-                    value={form.terminal}
-                    onChange={(e) => setForm({ ...form, terminal: e.target.value })}
+                  <label className="text-slate-400 font-mono block mb-1">STAND TYPE</label>
+                  <select
+                    value={form.standType}
+                    onChange={(e) => setForm({ ...form, standType: e.target.value })}
                     className="w-full bg-[#131F36] border border-[#1E2D4A] rounded px-3 py-2 text-white font-mono"
-                  />
+                  >
+                    <option value="CONTACT">CONTACT</option>
+                    <option value="REMOTE">REMOTE</option>
+                    <option value="CARGO">CARGO</option>
+                    <option value="HANGAR">HANGAR</option>
+                  </select>
                 </div>
               )}
               <div className="flex justify-end gap-2 pt-3">

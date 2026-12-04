@@ -31,6 +31,10 @@ export const CapacityPage = () => {
     loadCapacity();
   }, [loadCapacity]);
 
+  const slots = capacityData?.hourlyBreakdown || [];
+  const declaredLimit = slots[0]?.maxRunwayMovements || 40;
+  const totalDailyMovements = slots.reduce((sum, s) => sum + (s.runwayMovements || 0), 0);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -69,17 +73,19 @@ export const CapacityPage = () => {
         <div className="bg-[#0E1729] border border-[#1E2D4A] rounded-xl p-6 space-y-4">
           <div className="flex items-center justify-between text-xs font-mono">
             <span className="text-slate-300">
-              DECLARED LIMIT: <strong className="text-sky-400">{capacityData.maxMovementsPerHour} movements/hr</strong>
+              DECLARED LIMIT: <strong className="text-sky-400">{declaredLimit} movements/hr</strong>
             </span>
-            <span className="text-slate-400">TOTAL DAILY MOVEMENTS: {capacityData.totalMovements}</span>
+            <span className="text-slate-400">
+              TOTAL DAILY MOVEMENTS: <strong className="text-white">{totalDailyMovements}</strong>
+            </span>
           </div>
 
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={capacityData.hourlySlots || []}>
+              <BarChart data={slots}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1E2D4A" />
-                <XAxis dataKey="hourLabel" stroke="#64748B" fontSize={11} />
-                <YAxis stroke="#64748B" fontSize={11} />
+                <XAxis dataKey="hourUtc" stroke="#64748B" fontSize={11} />
+                <YAxis stroke="#64748B" fontSize={11} allowDecimals={false} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#0E1729',
@@ -89,11 +95,11 @@ export const CapacityPage = () => {
                   }}
                 />
                 <ReferenceLine
-                  y={capacityData.maxMovementsPerHour}
+                  y={declaredLimit}
                   stroke="#F43F5E"
                   strokeDasharray="4 4"
                 />
-                <Bar dataKey="totalMovements" name="Scheduled Movements" fill="#38BDF8" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="runwayMovements" name="Runway Movements" fill="#38BDF8" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

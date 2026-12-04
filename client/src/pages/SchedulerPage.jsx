@@ -58,7 +58,8 @@ export const SchedulerPage = () => {
       api.get('/infrastructure/gates'),
       api.get('/infrastructure/stands'),
     ]);
-    setFleet(acRes.data.data || []);
+    const acList = acRes.data.data || [];
+    setFleet(acList);
     setRunways(rwyRes.data.data || []);
     setGates(gRes.data.data || []);
     setStands(sRes.data.data || []);
@@ -68,7 +69,7 @@ export const SchedulerPage = () => {
         ...prev,
         originAirportId: airports[0]._id,
         destinationAirportId: airports[1]._id,
-        aircraftId: acRes.data.data?.[0]?._id || '',
+        aircraftId: acList[0]?._id || '',
       }));
     }
     setModalOpen(true);
@@ -81,12 +82,14 @@ export const SchedulerPage = () => {
       const dep = new Date(`${form.scheduledDeparture}:00.000Z`);
       const arr = new Date(`${form.scheduledArrival}:00.000Z`);
       const durationMins = Math.max(30, Math.round((arr - dep) / 60000));
+      const selectedAc = fleet.find((ac) => String(ac._id) === String(form.aircraftId));
 
       const res = await api.post('/intelligence/recommend', {
         originAirportId: form.originAirportId,
         destinationAirportId: form.destinationAirportId,
         scheduledDeparture: dep.toISOString(),
         plannedDurationMinutes: durationMins,
+        airlineId: selectedAc?.airlineId?._id || selectedAc?.airlineId || null,
       });
 
       const pkg = res.data.data?.recommendedPackage;
@@ -104,7 +107,7 @@ export const SchedulerPage = () => {
     } catch (err) {
       setConflictAlert({
         message: err.response?.data?.message || 'Could not compute recommendations.',
-        conflicts: [],
+        conflicts: err.response?.data?.errors || [],
       });
     }
   };
@@ -116,13 +119,33 @@ export const SchedulerPage = () => {
     setSuccessMsg('');
 
     try {
+      const dep = new Date(`${form.scheduledDeparture}:00.000Z`);
+      const arr = new Date(`${form.scheduledArrival}:00.000Z`);
+      const plannedDurationMinutes = Math.round((arr - dep) / 60000);
+
+      if (plannedDurationMinutes < 15) {
+        setConflictAlert({
+          message: 'STA (UTC) must be at least 15 minutes after STD (UTC).',
+          conflicts: [],
+        });
+        setSubmitting(false);
+        return;
+      }
+
+      const selectedAc = fleet.find((ac) => String(ac._id) === String(form.aircraftId));
+      const airlineId =
+        selectedAc?.airlineId?._id ||
+        selectedAc?.airlineId ||
+        fleet.find((ac) => ac.airlineId?._id)?.airlineId?._id;
+
       await api.post('/flights', {
-        flightNumber: form.flightNumber.toUpperCase(),
+        flightNumber: form.flightNumber.toUpperCase().trim(),
+        airlineId,
         originAirportId: form.originAirportId,
         destinationAirportId: form.destinationAirportId,
         aircraftId: form.aircraftId,
-        scheduledDeparture: new Date(`${form.scheduledDeparture}:00.000Z`).toISOString(),
-        scheduledArrival: new Date(`${form.scheduledArrival}:00.000Z`).toISOString(),
+        scheduledDeparture: dep.toISOString(),
+        plannedDurationMinutes,
         assignedResources: {
           departureRunwayId: form.departureRunwayId || null,
           arrivalRunwayId: form.arrivalRunwayId || null,
@@ -298,7 +321,7 @@ export const SchedulerPage = () => {
               </div>
             )}
 
-            {/* Detailed Conflict Engine Rejection Alert */}
+            {/* Detailed Conflict Engine & Validation Rejection Alert */}
             {conflictAlert && (
               <div className="p-4 rounded-xl bg-rose-500/15 border border-rose-500/40 space-y-2">
                 <div className="flex items-center gap-2 text-rose-300 font-semibold text-xs">
@@ -308,10 +331,12 @@ export const SchedulerPage = () => {
                 {conflictAlert.conflicts.map((c, idx) => (
                   <div key={idx} className="p-2.5 rounded bg-[#070D19]/80 border border-rose-500/30 text-xs space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono font-bold text-rose-300">{c.conflictType}</span>
-                      <StatusBadge status={c.severity} />
+                      <span className="font-mono font-bold text-rose-300">
+                        {c.conflictType || c.field || c.path || 'VALIDATION_ERROR'}
+                      </span>
+                      {c.severity && <StatusBadge status={c.severity} />}
                     </div>
-                    <p className="text-slate-300">{c.description}</p>
+                    <p className="text-slate-300">{c.description || c.message}</p>
                     {c.alternatives?.length > 0 && (
                       <div className="text-[11px] font-mono text-sky-300 pt-1">
                         Suggested Alternatives:{' '}

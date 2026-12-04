@@ -10,7 +10,7 @@ export const TurnaroundsPage = () => {
 
   const loadTurnarounds = useCallback(async () => {
     const query = selectedAirportId ? `?airportId=${selectedAirportId}` : '';
-    const res = await api.get(`/operations/turnarounds${query}`);
+    const res = await api.get(`/turnarounds${query}`);
     setTurnarounds(res.data.data || []);
   }, [selectedAirportId]);
 
@@ -20,7 +20,7 @@ export const TurnaroundsPage = () => {
 
   const toggleMilestone = async (turnaroundId, code, currentStatus) => {
     const nextStatus = currentStatus === 'COMPLETED' ? 'PENDING' : 'COMPLETED';
-    await api.patch(`/operations/turnarounds/${turnaroundId}/milestones`, {
+    await api.patch(`/turnarounds/${turnaroundId}/milestones`, {
       code,
       status: nextStatus,
     });
@@ -63,7 +63,7 @@ export const TurnaroundsPage = () => {
                         Outbound: {t.outboundFlightId?.flightNumber || 'Unlinked'}
                       </span>
                       <StatusBadge status={t.status} />
-                      {t.delayRisk && <StatusBadge status="CRITICAL" />}
+                      {(t.departureAtRisk || t.delayRisk) && <StatusBadge status="CRITICAL" />}
                     </div>
                     <p className="text-xs font-mono text-slate-400 mt-1">
                       Airport: {t.airportId?.iataCode} · Aircraft: {t.aircraftId?.registrationNumber} · Progress:{' '}

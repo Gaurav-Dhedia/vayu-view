@@ -8,20 +8,23 @@ import {
 } from '../controllers/operations.controller.js';
 import { protect } from '../middleware/auth.middleware.js';
 import { authorizeRoles } from '../middleware/rbac.middleware.js';
-import { validate } from '../middleware/validate.middleware.js';
-import { updateConflictStatusSchema } from '../validators/operations.validator.js';
 import { ROLES } from '../constants/roles.js';
 
 const router = Router();
-const conflictResolvers = [ROLES.SUPER_ADMIN, ROLES.AIRPORT_ADMIN, ROLES.FLIGHT_OPS_MANAGER];
+const opsManagers = [
+  ROLES.SUPER_ADMIN,
+  ROLES.AIRPORT_ADMIN,
+  ROLES.AIRLINE_OPERATOR,
+  ROLES.FLIGHT_OPS_MANAGER,
+];
 
 router.use(protect);
 
 // Conflict Center
 router.get('/conflicts', listConflicts);
-router.patch('/conflicts/:id/status', authorizeRoles(...conflictResolvers), validate(updateConflictStatusSchema), updateConflictStatus);
+router.patch('/conflicts/:id', authorizeRoles(...opsManagers), updateConflictStatus);
 
-// Capacity Monitor
+// Airport Capacity Monitor
 router.get('/capacity/:airportId', getAirportCapacityReport);
 
 // Notifications
